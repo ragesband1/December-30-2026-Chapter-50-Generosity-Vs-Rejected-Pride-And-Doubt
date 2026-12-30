@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generosity Vs. Rejected Pride And Doubt — 3D Action RPG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --gold: #eab308;
+      --gold-soft: #fde047;
+      --crimson: #dc2626;
+      --arcane: #38bdf8;
+      --panel: rgba(11, 15, 25, 0.84);
+      --border: rgba(234, 179, 8, 0.35);
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060811;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .font-royal { font-family: 'Cinzel', Georgia, serif; }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .glass-panel {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .royal-btn {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(180, 83, 9, 0.35));
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      border-radius: 10px;
+      padding: 0.55rem 1rem;
+      font-weight: 600;
+      color: #fef9c3;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .royal-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.35);
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.4), rgba(180, 83, 9, 0.5));
+    }
+    .royal-btn:active { transform: translateY(1px); }
+
+    .crimson-btn {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.35), rgba(127, 29, 29, 0.5));
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      border-radius: 10px;
+      padding: 0.55rem 1rem;
+      font-weight: 600;
+      color: #fee2e2;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .crimson-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.4);
+    }
+
+    .floating-dmg {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+      z-index: 30;
+      animation: dmgFloat 0.9s ease-out forwards;
+    }
+    @keyframes dmgFloat {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+      40% { opacity: 1; transform: translate(-50%, -26px) scale(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(0.95); }
+    }
+
+    .shockwave-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.32) 0%, rgba(56, 189, 248, 0.16) 45%, transparent 75%);
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+    }
+
+    /* Custom scrollbars inside modals */
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(234, 179, 8, 0.45); border-radius: 999px; }
+
+    /* Mobile touch controls */
+    #touch-controls { display: none; }
+    @media (hover: none) and (pointer: coarse) {
+      #touch-controls { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Three.js 3D Viewport -->
+  <canvas id="game-canvas"></canvas>
+  <div id="shockwave-flash" class="shockwave-flash"></div>
+
+  <!-- Top HUD Bar -->
+  <header id="hud-top" class="fixed top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel px-3 py-2 flex items-center gap-3 pointer-events-auto">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] uppercase tracking-widest text-amber-400 font-semibold">Title</span>
+          <input
+            id="custom-title-input"
+            type="text"
+            value="Generosity Vs. Rejected Pride And Doubt"
+            class="bg-slate-900/80 border border-amber-500/40 rounded px-2 py-0.5 text-xs sm:text-sm font-royal text-amber-200 w-52 sm:w-72 focus:outline-none focus:border-amber-300"
+            title="Edit blank title quotes anytime"
+          />
+        </div>
+        <div class="text-[11px] text-slate-300 flex flex-wrap items-center gap-2 mt-0.5">
+          <span id="hud-chapter" class="text-amber-300 font-medium">Ch. 1: Noble Castle</span>
+          <span>•</span>
+          <span id="hud-level" class="text-sky-300 font-semibold">Lv 1 / 100</span>
+          <span>•</span>
+          <span id="hud-mode" class="text-emerald-300">Action</span>
+          <span>•</span>
+          <span id="hud-highscore" class="text-amber-400">Best: 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-panel px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto text-xs">
+      <button id="btn-cam" class="royal-btn !px-2.5 !py-1" title="Toggle Camera (V)">Cam: 3P</button>
+      <button id="btn-combat-mode" class="royal-btn !px-2.5 !py-1" title="Toggle Action / Turn-Based Duel">Duel Mode</button>
+      <button id="btn-voice" class="royal-btn !px-2.5 !py-1" title="Cycle AI Voice (Mixed Asian / Dr. Doom / Mute)">Voice: Asian+Doom</button>
+      <button id="btn-music" class="royal-btn !px-2.5 !py-1" title="Toggle Ambient Score & SFX">Audio: ON</button>
+      <button id="btn-inv" class="royal-btn !px-2.5 !py-1" title="Inventory & Gear (I)">Gear</button>
+      <button id="btn-skills" class="royal-btn !px-2.5 !py-1" title="Skill Tree (K)">Skills</button>
+      <button id="btn-quests" class="royal-btn !px-2.5 !py-1" title="Quests & Story (J)">Story/Quests</button>
+      <button id="btn-rig" class="royal-btn !px-2.5 !py-1" title="3D Anatomical Rig & Blendshapes">3D Rig</button>
+      <button id="btn-scores" class="royal-btn !px-2.5 !py-1" title="Highscores">Scores</button>
+    </div>
+  </header>
+
+  <!-- Subtitle / AI Voice Caption Banner -->
+  <div id="voice-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 max-w-2xl w-[92%] pointer-events-none hidden">
+    <div class="glass-panel px-4 py-2 text-center border-amber-400/60">
+      <div id="voice-speaker" class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">AI Narrator</div>
+      <div id="voice-text" class="text-xs sm:text-sm text-amber-100 mt-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Boss Health Bar -->
+  <div id="boss-hud" class="fixed top-32 left-1/2 -translate-x-1/2 z-20 w-[86%] max-w-xl hidden pointer-events-none">
+    <div class="glass-panel px-3 py-2 border-red-500/60">
+      <div class="flex justify-between text-xs font-royal mb-1">
+        <span id="boss-name" class="text-red-300 font-bold">King William & Queen Nemayka</span>
+        <span id="boss-hp-text" class="text-red-200">1000 / 1000</span>
+      </div>
+      <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-red-500/40">
+        <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-amber-500 transition-all duration-150" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Left: Player Vitals & Class Stats -->
+  <div id="hud-bottom-left" class="fixed bottom-3 left-3 z-20 w-72 sm:w-80 glass-panel p-3 pointer-events-none">
+    <div class="flex items-center justify-between text-xs mb-1">
+      <span id="hud-hero-name" class="font-royal font-bold text-amber-300">Prince Eragon</span>
+      <span id="hud-class-badge" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">Knight of Generosity</span>
+    </div>
+    <div class="space-y-1.5 text-[11px]">
+      <div>
+        <div class="flex justify-between"><span>HP</span><span id="hp-txt">250/250</span></div>
+        <div class="h-2 bg-slate-900 rounded-full overflow-hidden"><div id="hp-bar" class="h-full bg-emerald-500" style="width:100%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between"><span>MP</span><span id="mp-txt">120/120</span></div>
+        <div class="h-2 bg-slate-900 rounded-full overflow-hidden"><div id="mp-bar" class="h-full bg-sky-500" style="width:100%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between"><span>XP</span><span id="xp-txt">0/100</span></div>
+        <div class="h-2 bg-slate-900 rounded-full overflow-hidden"><div id="xp-bar" class="h-full bg-amber-400" style="width:0%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between"><span>Generosity / Humility</span><span id="gen-txt">100%</span></div>
+        <div class="h-2 bg-slate-900 rounded-full overflow-hidden"><div id="gen-bar" class="h-full bg-gradient-to-r from-amber-300 to-yellow-500" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-4 gap-1 mt-2 text-[10px] text-center text-slate-300">
+      <div class="bg-slate-900/70 rounded py-1">ATK <b id="stat-atk" class="text-amber-300">28</b></div>
+      <div class="bg-slate-900/70 rounded py-1">DEF <b id="stat-def" class="text-sky-300">14</b></div>
+      <div class="bg-slate-900/70 rounded py-1">SPD <b id="stat-spd" class="text-emerald-300">12</b></div>
+      <div class="bg-slate-900/70 rounded py-1">CRIT <b id="stat-crit" class="text-rose-300">18%</b></div>
+    </div>
+  </div>
+
+  <!-- Bottom Center: Action Bar & Shockwave -->
+  <div id="hud-bottom-center" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-2 glass-panel px-3 py-2">
+    <button id="act-atk" class="royal-btn text-xs">LMB/J Slash</button>
+    <button id="act-skill" class="royal-btn text-xs">RMB/K Humility Ray</button>
+    <button id="act-shock" class="crimson-btn text-xs relative overflow-hidden">
+      <span id="shock-label">SPACE Shockwave (READY)</span>
+    </button>
+    <button id="act-potion" class="royal-btn text-xs">Q Heal</button>
+    <button id="act-interact" class="royal-btn text-xs">E Interact</button>
+  </div>
+
+  <!-- Bottom Right: Mini-map -->
+  <div id="hud-minimap" class="fixed bottom-3 right-3 z-20 glass-panel p-2 pointer-events-none">
+    <div class="text-[10px] uppercase tracking-wider text-amber-300 mb-1 flex justify-between">
+      <span>Mini-Map</span>
+      <span id="hud-score" class="text-white font-bold">Score: 0</span>
+    </div>
+    <canvas id="minimap-canvas" width="132" height="132" class="rounded-lg bg-slate-950/90 border border-amber-500/30"></canvas>
+  </div>
+
+  <!-- Touch Controls for Mobile -->
+  <div id="touch-controls" class="fixed bottom-36 left-3 right-3 z-20 justify-between items-end pointer-events-none">
+    <div class="grid grid-cols-3 gap-1 pointer-events-auto">
+      <div></div>
+      <button data-key="KeyW" class="touch-key glass-panel w-12 h-12 font-bold">W</button>
+      <div></div>
+      <button data-key="KeyA" class="touch-key glass-panel w-12 h-12 font-bold">A</button>
+      <button data-key="KeyS" class="touch-key glass-panel w-12 h-12 font-bold">S</button>
+      <button data-key="KeyD" class="touch-key glass-panel w-12 h-12 font-bold">D</button>
+    </div>
+    <div class="flex flex-col gap-2 pointer-events-auto">
+      <button id="touch-shock" class="crimson-btn px-4 py-3 text-xs font-bold">SPACE SHOCKWAVE</button>
+      <button id="touch-atk" class="royal-btn px-4 py-3 text-xs font-bold">ATTACK</button>
+    </div>
+  </div>
+
+  <!-- Start / Title Overlay -->
+  <div id="start-modal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel max-w-3xl w-full max-h-[90vh] overflow-y-auto custom-scroll p-6 sm:p-8">
+      <div class="text-center mb-5">
+        <p class="text-xs uppercase tracking-[0.25em] text-amber-400">April 11, 2017 • Chapter 50 • By Kenneth Joyson</p>
+        <h1 id="start-title-display" class="font-royal text-2xl sm:text-4xl font-black text-amber-200 mt-1">
+          Generosity Vs. Rejected Pride And Doubt
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-2">
+          3D Action-RPG with Turn-Based Duel Toggle, Articulated Anatomical Rigs, AI Mixed Asian &amp; Dr. Doom Voice, Levels 1–100 &amp; Endless Mode.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+        <div>
+          <label class="block text-xs text-amber-300 mb-1 font-semibold">Choose Protagonist</label>
+          <select id="select-hero" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-sm">
+            <option value="Eragon">Prince Eragon (Noble Heir)</option>
+            <option value="Tanjustan">Princess Tanjustan (Royal Defender)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-amber-300 mb-1 font-semibold">Choose Class</label>
+          <select id="select-class" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-3 py-2 text-sm">
+            <option value="Knight of Generosity">Knight of Generosity (+HP, +DEF, Radiant Shockwave)</option>
+            <option value="Royal Ranger">Royal Ranger (+SPD, +CRIT, Rapid Strikes)</option>
+            <option value="Arcanist of Humility">Arcanist of Humility (+MP, +ATK, Dragon Resonance)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/70 border border-amber-500/25 rounded-xl p-4 mb-5 text-xs text-slate-300 space-y-1.5">
+        <div class="text-amber-300 font-semibold">Controls &amp; Mechanics</div>
+        <p><b>WASD / Arrows:</b> Move • <b>Mouse / Drag:</b> Camera Look • <b>V:</b> 3rd/1st Person • <b>LMB / J:</b> Attack • <b>RMB / K:</b> Humility Skill</p>
+        <p><b>SPACEBAR:</b> <span class="text-amber-300 font-bold">Shockwave</span> (massive AoE blast to crush high-HP bosses &amp; crowds) • <b>E:</b> Interact with NPCs/Shrines • <b>Tab:</b> Pause</p>
+        <p><b>Boss Victory Dialog:</b> Choose <b>Next Level</b> or <b>Endless Mode</b>. Scales up to <b>Level 100</b>, then resets to New Game+ while <b>Highscores are permanently saved</b> in localStorage.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btn-start-game" class="royal-btn px-7 py-3 text-base font-royal">Enter Noble Castle</button>
+        <button id="btn-start-story" class="royal-btn px-5 py-3 text-sm">Read Full Story (Ch. 1–3)</button>
+        <button id="btn-start-rig" class="royal-btn px-5 py-3 text-sm">Inspect 3D Anatomical Rig</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boss Victory / Level Clear Dialog -->
+  <div id="victory-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-panel max-w-md w-full p-6 text-center border-amber-400">
+      <div class="text-xs uppercase tracking-widest text-amber-400">Boss Defeated / Sector Cleared</div>
+      <h2 id="victory-title" class="font-royal text-2xl font-bold text-amber-200 mt-1">Level 1 Complete!</h2>
+      <p id="victory-desc" class="text-sm text-slate-300 mt-2">
+        King William, Queen Nemayka, and Dragon Eragos Erabushcan's corruption has been answered by Generosity.
+      </p>
+      <div id="victory-stats" class="grid grid-cols-3 gap-2 my-4 text-xs">
+        <div class="bg-slate-900/80 rounded p-2">Score<br><b id="vic-score" class="text-amber-300">0</b></div>
+        <div class="bg-slate-900/80 rounded p-2">Level<br><b id="vic-level" class="text-sky-300">1/100</b></div>
+        <div class="bg-slate-900/80 rounded p-2">Best<br><b id="vic-best" class="text-emerald-300">0</b></div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="btn-next-level" class="royal-btn flex-1">Next Level</button>
+        <button id="btn-endless-mode" class="crimson-btn flex-1">Endless Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Turn-Based Duel Modal -->
+  <div id="duel-modal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="glass-panel max-w-lg w-full p-5 border-sky-400/60">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-royal text-lg text-sky-300">Turn-Based Duel Encounter</h3>
+        <button id="btn-exit-duel" class="royal-btn !py-1 !px-2.5 text-xs">Resume Action</button>
+      </div>
+      <div id="duel-log" class="bg-slate-950/80 rounded-lg p-3 h-40 overflow-y-auto custom-scroll text-xs space-y-1 mb-3 border border-slate-800"></div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button id="duel-atk" class="royal-btn text-xs">Sword Strike</button>
+        <button id="duel-skill" class="royal-btn text-xs">Humility Ray</button>
+        <button id="duel-shock" class="crimson-btn text-xs">Shockwave</button>
+        <button id="duel-heal" class="royal-btn text-xs">Generosity Heal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Info / Systems Modal -->
+  <div id="info-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel max-w-3xl w-full max-h-[86vh] flex flex-col p-5">
+      <div class="flex justify-between items-center pb-3 border-b border-amber-500/30">
+        <h3 id="info-modal-title" class="font-royal text-xl text-amber-300">System</h3>
+        <button id="btn-close-info" class="royal-btn !py-1 !px-3 text-xs">Close</button>
+      </div>
+      <div id="info-modal-body" class="py-4 overflow-y-auto custom-scroll text-sm space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * GENEROSITY VS. REJECTED PRIDE AND DOUBT — 3D ACTION RPG
+     * Complete single-file Three.js + Web Audio + Speech Synthesis implementation.
+     * ============================================================================
+     */
+
+    // --- Persistent Storage (Highscores NEVER deleted on New Game+ / Lv 100 reset) ---
+    const STORAGE_KEYS = {
+      HIGHSCORES: 'gvpd_highscores_v1',
+      SETTINGS: 'gvpd_settings_v1'
+    };
+
+    function loadHighscores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.HIGHSCORES);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function recordHighscore(score, level, heroName, modeLabel) {
+      const scores = loadHighscores();
+      scores.push({
+        score: Math.floor(score),
+        level,
+        hero: heroName,
+        mode: modeLabel,
+        date: new Date().toLocaleDateString()
+      });
+      scores.sort((a, b) => b.score - a.score);
+      const trimmed = scores.slice(0, 25);
+      try {
+        localStorage.setItem(STORAGE_KEYS.HIGHSCORES, JSON.stringify(trimmed));
+      } catch (e) {}
+      return trimmed;
+    }
+
+    function getBestScore() {
+      const scores = loadHighscores();
+      return scores.length ? scores[0].score : 0;
+    }
+
+    // --- Story & Lore Data (Kenneth Joyson, April 11, 2017, Chapter 50) ---
+    const STORY_CHAPTERS = [
+      {
+        title: 'Chapter 1: Inside The Assassinated Noble Castle',
+        text: `Once upon a time in the farther place of Noble Castle, Prince Eragon and Princess Tanjustan walked in pilgrimage. Jealousy and pride drove King William the Great and Queen Nemayka of Quantum Castle to storm the Noble Castle, assassinating King Patrick Henry and Queen Elizabeth Cojuanco the 2nd. With his dying breath, King Patrick Henry urged Eragon and Tanjustan to protect Noble Castle and never tolerate treasonous pride.`
+      },
+      {
+        title: 'Chapter 2: The Consequence For Pride And Doubt',
+        text: `On the second day, Prince Eragon and Princess Tanjustan infiltrated Quantum Castle's deliberation. Refusing to surrender their humility, they rallied the "Knight n' Shining Armor" troops against King William and Queen Nemayka's forces, proving that generosity and wisdom outlast selfish ego and doubt.`
+      },
+      {
+        title: 'Chapter 3: The Flesh Death Eaten By Dragon Eragos Erabushcan',
+        text: `On the final day, the mighty Dragon Eragos Erabushcan answered Eragon's call for redemption. Consumed by a blaze of storm for their rejected pride and doubt, King William and Queen Nemayka fell, and Prince Eragon and Princess Tanjustan returned to Noble Castle crowned with the reward of Generosity.`
+      },
+      {
+        title: 'Moral Lesson',
+        text: `Learn to become humble for generosity. Do not discourage your faith over past mistakes, avoid prideful doubt and hesitation, and let generosity outlive disputes.`
+      }
+    ];
+
+    // --- 3D Anatomical Rig Explanations (User's 8-part specification) ---
+    const RIG_PARTS_INFO = [
+      { name: 'Head, Cranium & Facial Rig', desc: 'Dedicated Jaw bone, LeftEye/RightEye tracking, 52-blendshape-style expression states (speech/emotion), and Subsurface Scattering (SSS)-inspired rim lighting on nose/ears.' },
+      { name: '1. Neck & Clavicles', desc: 'Neck, LeftShoulder, and RightShoulder use Clavicle Auto-Lift so shoulders elevate naturally when weapons or arms rise.' },
+      { name: '2. Thorax, Ribcage & Abdomen', desc: 'Chest, UpperChest, and Spine split bend/twist across 3 spine segments for realistic breathing idle and combat lean.' },
+      { name: '3. Pelvis / Hips', desc: 'Root bone of the humanoid avatar carrying Center of Mass and Root Motion.' },
+      { name: '4. Arms + Twist Bones', desc: 'UpperArm, LowerArm + UpperArmTwist & ForearmTwist prevent "candy-wrapper" mesh collapse when rotating wrists.' },
+      { name: '5. Hands & 15 Phalanges', desc: 'Hand plus 3 phalanges per finger (15 total) for weapon grip, shrine/door interaction, and gesture poses.' },
+      { name: '6. Thighs, Knees & Shins', desc: 'UpperLeg, LowerLeg + Knee Pole Vectors with hinge joint limits so knees never invert during ragdoll/knockback.' },
+      { name: '7. Ankles, Feet & Toes', desc: 'Foot & Toes with ground-height snapping/raycast alignment and surface-specific footstep SFX.' }
+    ];
+
+    // --- Web Audio Procedural SFX & Ambient Score ---
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.musicTimer = null;
+      }
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playTone(freq, type, duration, gainVal, slideTo = null) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
+          gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) {}
+      }
+      sfxSlash() { this.playTone(340, 'sawtooth', 0.14, 0.08, 95); }
+      sfxHit() { this.playTone(150, 'square', 0.12, 0.09, 55); }
+      sfxShockwave() {
+        this.playTone(110, 'sawtooth', 0.55, 0.18, 28);
+        this.playTone(520, 'sine', 0.45, 0.1, 140);
+      }
+      sfxRoar() { this.playTone(95, 'sawtooth', 0.7, 0.16, 42); }
+      sfxStep() { this.playTone(85 + Math.random() * 25, 'triangle', 0.05, 0.03, 45); }
+      sfxHeal() { this.playTone(440, 'sine', 0.25, 0.08, 660); }
+      startAmbient() {
+        if (this.musicTimer) return;
+        const notes = [110, 130.81, 146.83, 164.81, 123.47];
+        let i = 0;
+        this.musicTimer = setInterval(() => {
+          if (!this.enabled) return;
+          this.playTone(notes[i % notes.length], 'sine', 1.4, 0.022);
+          i++;
+        }, 1600);
+      }
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+    }
+
+    // --- AI Mixed Asian & Dr. Doom Voice Announcer ---
+    class VoiceEngine {
+      constructor() {
+        this.mode = 0; // 0: Asian+Doom, 1: Asian, 2: Dr. Doom, 3: Muted
+        this.voices = [];
+        if ('speechSynthesis' in window) {
+          this.loadVoices();
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+      }
+      loadVoices() {
+        try {
+          this.voices = window.speechSynthesis.getVoices() || [];
+        } catch (e) {}
+      }
+      cycleMode() {
+        this.mode = (this.mode + 1) % 4;
+        return ['Asian+Doom', 'Mixed Asian', 'Dr. Doom', 'Muted'][this.mode];
+      }
+      speak(speaker, text) {
+        const banner = document.getElementById('voice-banner');
+        const spEl = document.getElementById('voice-speaker');
+        const txEl = document.getElementById('voice-text');
+        if (banner && spEl && txEl) {
+          spEl.textContent = speaker;
+          txEl.textContent = text;
+          banner.classList.remove('hidden');
+          clearTimeout(this._hideTimer);
+          this._hideTimer = setTimeout(() => banner.classList.add('hidden'), 4800);
+        }
+        if (this.mode === 3 || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          const asianVoice = this.voices.find(v => /ja|zh|ko|fil|en-PH|Asian/i.test(v.lang + v.name));
+          const deepVoice = this.voices.find(v => /male|daniel|david|alex|en-GB/i.test(v.name));
+          if (this.mode === 1 && asianVoice) {
+            utter.voice = asianVoice;
+            utter.pitch = 1.15;
+            utter.rate = 0.98;
+          } else if (this.mode === 2) {
+            if (deepVoice) utter.voice = deepVoice;
+            utter.pitch = 0.55;
+            utter.rate = 0.84;
+          } else {
+            // Mixed Asian + Dr. Doom cadence
+            utter.voice = asianVoice || deepVoice || null;
+            utter.pitch = speaker.includes('William') || speaker.includes('Dragon') ? 0.62 : 1.05;
+            utter.rate = 0.92;
+          }
+          utter.volume = 0.85;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+    }
+
+    const audio = new AudioEngine();
+    const voice = new VoiceEngine();
+
+    // --- Articulated 3D Character Rig Builder (8 Anatomical Systems) ---
+    function createArticulatedRig(options = {}) {
+      const {
+        skinColor = 0xf2c2a0,
+        armorColor = 0x2563eb,
+        trimColor = 0xfacc15,
+        scale = 1,
+        isDragon = false,
+        capeColor = null
+      } = options;
+
+      const root = new THREE.Group();
+      root.scale.setScalar(scale);
+
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: skinColor,
+        roughness: 0.55,
+        metalness: 0.05,
+        emissive: new THREE.Color(skinColor).multiplyScalar(0.08) // SSS-inspired warm rim glow
+      });
+      const armorMat = new THREE.MeshStandardMaterial({
+        color: armorColor,
+        roughness: 0.32,
+        metalness: 0.68
+      });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: trimColor,
+        roughness: 0.25,
+        metalness: 0.85
+      });
+
+      // 3. Pelvis / Hips (Root bone & Center of Mass)
+      const pelvis = new THREE.Group();
+      pelvis.position.y = isDragon ? 2.4 : 1.05;
+      root.add(pelvis);
+
+      const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.38), armorMat);
+      pelvisMesh.castShadow = true;
+      pelvis.add(pelvisMesh);
+
+      // 2. Thorax, Ribcage & Abdomen (3-segment spine)
+      const spine = new THREE.Group();
+      spine.position.y = 0.14;
+      pelvis.add(spine);
+      const spineMesh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.26, 0.34), armorMat);
+      spineMesh.position.y = 0.13;
+      spine.add(spineMesh);
+
+      const chest = new THREE.Group();
+      chest.position.y = 0.28;
+      spine.add(chest);
+      const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.36, 0.44), armorMat);
+      chestMesh.position.y = 0.18;
+      chestMesh.castShadow = true;
+      chest.add(chestMesh);
+
+      const upperChest = new THREE.Group();
+      upperChest.position.y = 0.36;
+      chest.add(upperChest);
+      const upperMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.38), trimMat);
+      upperMesh.position.y = 0.08;
+      upperChest.add(upperMesh);
+
+      if (capeColor) {
+        const cape = new THREE.Mesh(
+          new THREE.BoxGeometry(0.66, 1.25, 0.06),
+          new THREE.MeshStandardMaterial({ color: capeColor, roughness: 0.8 })
+        );
+        cape.position.set(0, -0.45, -0.26);
+        cape.rotation.x = 0.18;
+        upperChest.add(cape);
+      }
+
+      // 1. Neck & Clavicles (Auto-Lift)
+      const neck = new THREE.Group();
+      neck.position.y = 0.16;
+      upperChest.add(neck);
+      const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 10), skinMat);
+      neckMesh.position.y = 0.09;
+      neck.add(neckMesh);
+
+      // Head, Cranium & Facial Rig (Jaw, LeftEye, RightEye, Blendshape markers)
+      const head = new THREE.Group();
+      head.position.y = 0.2;
+      neck.add(head);
+
+      const cranium = new THREE.Mesh(
+        new THREE.SphereGeometry(isDragon ? 0.42 : 0.24, 16, 14),
+        isDragon ? armorMat : skinMat
+      );
+      cranium.scale.set(isDragon ? 1.15 : 0.94, 1.08, isDragon ? 1.55 : 1.02);
+      cranium.position.y = 0.16;
+      cranium.castShadow = true;
+      head.add(cranium);
+
+      const jaw = new THREE.Group();
+      jaw.position.set(0, 0.08, 0.04);
+      head.add(jaw);
+      const jawMesh = new THREE.Mesh(new THREE.BoxGeometry(isDragon ? 0.36 : 0.2, 0.1, isDragon ? 0.55 : 0.22), isDragon ? trimMat : skinMat);
+      jawMesh.position.set(0, -0.04, isDragon ? 0.22 : 0.06);
+      jaw.add(jawMesh);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: isDragon ? 0xff4500 : 0x38bdf8 });
+      const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+      leftEye.position.set(-0.09, 0.2, 0.2);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.09;
+      head.add(leftEye, rightEye);
+
+      // Crown or Dragon Horns
+      const hornGeo = new THREE.ConeGeometry(0.06, isDragon ? 0.85 : 0.22, 6);
+      const hornL = new THREE.Mesh(hornGeo, trimMat);
+      hornL.position.set(-0.18, 0.42, -0.05);
+      hornL.rotation.x = -0.35;
+      const hornR = hornL.clone();
+      hornR.position.x = 0.18;
+      head.add(hornL, hornR);
+
+      // Arms + Twist Bones + Hands & 15 Phalanges
+      function buildArm(side) {
+        const sign = side === 'L' ? -1 : 1;
+        const clavicle = new THREE.Group();
+        clavicle.position.set(sign * 0.26, 0.12, 0);
+        upperChest.add(clavicle);
+
+        const upperArm = new THREE.Group();
+        upperArm.position.set(sign * 0.18, 0, 0);
+        clavicle.add(upperArm);
+
+        // UpperArmTwist
+        const upperTwist = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.42, 10), armorMat);
+        upperTwist.position.y = -0.21;
+        upperTwist.castShadow = true;
+        upperArm.add(upperTwist);
+
+        const lowerArm = new THREE.Group();
+        lowerArm.position.y = -0.44;
+        upperArm.add(lowerArm);
+
+        // ForearmTwist
+        const forearmTwist = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.4, 10), trimMat);
+        forearmTwist.position.y = -0.2;
+        lowerArm.add(forearmTwist);
+
+        const hand = new THREE.Group();
+        hand.position.y = -0.42;
+        lowerArm.add(hand);
+
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.08), skinMat);
+        hand.add(palm);
+
+        // 5 fingers x 3 phalanges = 15 phalanges
+        for (let f = 0; f < 5; f++) {
+          const finger = new THREE.Group();
+          finger.position.set(-0.045 + f * 0.022, -0.06, 0.02);
+          for (let p = 0; p < 3; p++) {
+            const ph = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.032, 0.016), skinMat);
+            ph.position.y = -p * 0.03;
+            finger.add(ph);
+          }
+          hand.add(finger);
+        }
+
+        return { clavicle, upperArm, lowerArm, hand };
+      }
+
+      const armL = buildArm('L');
+      const armR = buildArm('R');
+
+      // Weapon on Right Hand
+      const sword = new THREE.Mesh(
+        new THREE.BoxGeometry(0.07, 1.25, 0.025),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x78350f, metalness: 0.9, roughness: 0.18 })
+      );
+      sword.position.set(0, -0.48, 0.08);
+      sword.rotation.x = Math.PI * 0.42;
+      armR.hand.add(sword);
+
+      // Dragon Wings
+      let wingL = null, wingR = null;
+      if (isDragon) {
+        const wingMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, side: THREE.DoubleSide, roughness: 0.6 });
+        wingL = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.5), wingMat);
+        wingL.position.set(-2.0, 0.3, -0.2);
+        wingR = wingL.clone();
+        wingR.position.x = 2.0;
+        upperChest.add(wingL, wingR);
+      }
+
+      // 6 & 7. Thighs, Knees, Shins, Ankles, Feet & Toes
+      function buildLeg(side) {
+        const sign = side === 'L' ? -1 : 1;
+        const hip = new THREE.Group();
+        hip.position.set(sign * 0.2, -0.1, 0);
+        pelvis.add(hip);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.48, 10), armorMat);
+        thigh.position.y = -0.24;
+        thigh.castShadow = true;
+        hip.add(thigh);
+
+        const knee = new THREE.Group();
+        knee.position.y = -0.48;
+        hip.add(knee);
+
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.45, 10), trimMat);
+        shin.position.y = -0.22;
+        knee.add(shin);
+
+        const foot = new THREE.Group();
+        foot.position.y = -0.45;
+        knee.add(foot);
+
+        const footMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.28), armorMat);
+        footMesh.position.set(0, -0.04, 0.07);
+        foot.add(footMesh);
+
+        const toes = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.1), trimMat);
+        toes.position.set(0, -0.05, 0.22);
+        foot.add(toes);
+
+        return { hip, knee, foot };
+      }
+
+      const legL = buildLeg('L');
+      const legR = buildLeg('R');
+
+      return {
+        root, pelvis, spine, chest, upperChest, neck, head, jaw,
+        armL, armR, legL, legR, sword, wingL, wingR,
+        animPhase: Math.random() * Math.PI * 2,
+        attackTimer: 0
+      };
+    }
+
+    function animateRig(rig, dt, speedRatio, isAttacking, time) {
+      rig.animPhase += dt * (2.2 + speedRatio * 7.5);
+      const p = rig.animPhase;
+
+      // 3-segment spine breathing & lean
+      const breath = Math.sin(time * 2.6) * 0.04;
+      rig.spine.rotation.x = breath + speedRatio * 0.12;
+      rig.chest.rotation.x = breath * 0.8;
+      rig.upperChest.rotation.x = breath * 0.6;
+
+      // Jaw lip-sync / emotion subtle motion
+      rig.jaw.rotation.x = Math.max(0, Math.sin(time * 7) * 0.08);
+
+      // Legs with knee hinge limits (no inversion)
+      const stride = Math.sin(p) * 0.65 * Math.min(1, speedRatio + 0.12);
+      rig.legL.hip.rotation.x = stride;
+      rig.legR.hip.rotation.x = -stride;
+      rig.legL.knee.rotation.x = -Math.max(0, Math.cos(p) * 0.55 * speedRatio);
+      rig.legR.knee.rotation.x = -Math.max(0, -Math.cos(p) * 0.55 * speedRatio);
+
+      // Clavicle auto-lift + arm swing + attack slash
+      const lift = isAttacking ? 0.85 : 0.15 + speedRatio * 0.25;
+      rig.armL.clavicle.rotation.z = lift;
+      rig.armR.clavicle.rotation.z = -lift;
+      rig.armL.upperArm.rotation.x = -stride * 0.8;
+
+      if (isAttacking) {
+        rig.armR.upperArm.rotation.x = -1.6 + Math.sin(time * 24) * 0.9;
+        rig.armR.lowerArm.rotation.x = -0.5;
+      } else {
+        rig.armR.upperArm.rotation.x = stride * 0.7 - 0.35;
+        rig.armR.lowerArm.rotation.x = -0.25;
+      }
+
+      if (rig.wingL && rig.wingR) {
+        const flap = Math.sin(time * 6.5) * 0.55;
+        rig.wingL.rotation.z = flap;
+        rig.wingR.rotation.z = -flap;
+      }
+    }
+
+    // --- Game State ---
+    const state = {
+      started: false,
+      paused: false,
+      duelActive: false,
+      duelModeEnabled: false,
+      firstPerson: false,
+      level: 1,
+      maxLevel: 100,
+      endless: false,
+      score: 0,
+      combo: 0,
+      skillPoints: 2,
+      heroName: 'Eragon',
+      heroClass: 'Knight of Generosity',
+      chapterIdx: 0,
+      hp: 260, maxHp: 260,
+      mp: 130, maxMp: 130,
+      xp: 0, nextXp: 100,
+      playerLevel: 1,
+      generosity: 100,
+      atk: 32, def: 16, spd: 12, crit: 0.18,
+      potions: 3,
+      shockCooldown: 0,
+      shockMaxCooldown: 4.5,
+      attackCooldown: 0,
+      skillCooldown: 0,
+      skills: {
+        aegis: false,
+        overdrive: false,
+        twinBlade: false,
+        humilityAura: false
+      },
+      inventory: [
+        { id: 'blade_gen', name: 'Sword of Generosity', type: 'weapon', atk: 12, equipped: true },
+        { id: 'armor_light', name: 'Knight n\' Shining Armor', type: 'armor', def: 8, equipped: true },
+        { id: 'relic_hum', name: 'Relic of Humility', type: 'relic', crit: 0.08, equipped: true }
+      ],
+      quests: [
+        { text: 'Protect Noble Castle & honor King Patrick Henry and Queen Elizabeth Cojuanco II.', done: true },
+        { text: 'Defeat Quantum Castle forces & Bosses (William, Nemayka, Dragon Eragos Erabushcan).', done: false },
+        { text: 'Reach Level 100 or conquer Endless Mode with SPACE Shockwave.', done: false }
+      ],
+      enemies: [],
+      bosses: [],
+      shockwaves: [],
+      projectiles: [],
+      npcs: []
+    };
+
+    // --- Three.js Scene Setup ---
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1021);
+    scene.fog = new THREE.FogExp2(0x0b1021, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x3f2e21, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfde68a, 1.35);
+    dirLight.position.set(28, 45, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(dirLight);
+
+    // Castle Arena Floor (Noble Castle & Quantum Siege Courtyard)
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82, metalness: 0.15 });
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(78, 48), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.45, metalness: 0.6 });
+    const innerRing = new THREE.Mesh(new THREE.RingGeometry(18, 19.2, 48), ringMat);
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.03;
+    scene.add(innerRing);
+
+    // Pillars & Royal Torches
+    const pillarGeo = new THREE.CylinderGeometry(1.1, 1.3, 12, 12);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const r = 34;
+      const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+      pillar.position.set(Math.cos(ang) * r, 6, Math.sin(ang) * r);
+      pillar.castShadow = true;
+      scene.add(pillar);
+
+      const torch = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), flameMat);
+      torch.position.set(Math.cos(ang) * r, 12.4, Math.sin(ang) * r);
+      scene.add(torch);
+    }
+
+    // Player 3D Rig
+    const playerRig = createArticulatedRig({
+      skinColor: 0xf3c6a5,
+      armorColor: 0x2563eb,
+      trimColor: 0xfacc15,
+      capeColor: 0x1d4ed8,
+      scale: 1.05
+    });
+    playerRig.root.position.set(0, 0, 14);
+    scene.add(playerRig.root);
+
+    // Royal Shrine NPC (Memorial of King Patrick Henry & Queen Elizabeth Cojuanco II)
+    const shrineGroup = new THREE.Group();
+    const shrineBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 2.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+    shrineBase.position.y = 0.7;
+    const shrineOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, metalness: 0.8 }));
+    shrineOrb.position.y = 2.2;
+    shrineGroup.add(shrineBase, shrineOrb);
+    shrineGroup.position.set(0, 0, -24);
+    scene.add(shrineGroup);
+    state.npcs.push({ name: 'Royal Memorial Shrine', pos: shrineGroup.position });
+
+    // --- Spawn Wave & Bosses ---
+    function clearEntities() {
+      state.enemies.forEach(e => scene.remove(e.rig.root));
+      state.bosses.forEach(b => scene.remove(b.rig.root));
+      state.enemies = [];
+      state.bosses = [];
+    }
+
+    function spawnLevelEntities(level) {
+      clearEntities();
+      const scaleFactor = 1 + (level - 1) * 0.24 + (state.endless ? (level - 1) * 0.15 : 0);
+      const count = Math.min(24, 4 + Math.floor(level * 0.65) + (state.endless ? 4 : 0));
+
+      const enemyTypes = [
+        { name: 'Quantum Sentinel', color: 0x4c1d95, trim: 0xc084fc, scale: 1.0 },
+        { name: 'Pride Stalker', color: 0x991b1b, trim: 0xf87171, scale: 0.95 },
+        { name: 'Doubt Wraith', color: 0x0f172a, trim: 0x38bdf8, scale: 1.08 }
+      ];
+
+      for (let i = 0; i < count; i++) {
+        const t = enemyTypes[i % enemyTypes.length];
+        const rig = createArticulatedRig({
+          skinColor: 0xd1d5db,
+          armorColor: t.color,
+          trimColor: t.trim,
+          scale: t.scale
+        });
+        const ang = (i / count) * Math.PI * 2;
+        const dist = 16 + (i % 3) * 6;
+        rig.root.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+        scene.add(rig.root);
+
+        const maxHp = Math.round(90 * scaleFactor);
+        state.enemies.push({
+          name: t.name,
+          rig,
+          hp: maxHp,
+          maxHp,
+          atk: Math.round(14 * scaleFactor),
+          speed: 3.6 + Math.min(3.5, level * 0.04),
+          hitFlash: 0
+        });
+      }
+
+      // Boss Trio: King William, Queen Nemayka, Dragon Eragos Erabushcan
+      const bossSpecs = [
+        { name: 'King William (Pride)', color: 0x7f1d1d, trim: 0xfbbf24, cape: 0x450a0a, scale: 1.45, x: -9, z: -12, isDragon: false, hpMult: 5.5 },
+        { name: 'Queen Nemayka (Doubt)', color: 0x581c87, trim: 0xe879f9, cape: 0x3b0764, scale: 1.38, x: 9, z: -12, isDragon: false, hpMult: 5.0 },
+        { name: 'Dragon Eragos Erabushcan', color: 0x450a0a, trim: 0xf97316, cape: null, scale: 2.15, x: 0, z: -20, isDragon: true, hpMult: 9.5 }
+      ];
+
+      bossSpecs.forEach(spec => {
+        const rig = createArticulatedRig({
+          skinColor: 0x9ca3af,
+          armorColor: spec.color,
+          trimColor: spec.trim,
+          capeColor: spec.cape,
+          scale: spec.scale,
+          isDragon: spec.isDragon
+        });
+        rig.root.position.set(spec.x, 0, spec.z);
+        scene.add(rig.root);
+        const maxHp = Math.round(120 * scaleFactor * spec.hpMult);
+        state.bosses.push({
+          name: spec.name,
+          rig,
+          hp: maxHp,
+          maxHp,
+          atk: Math.round(28 * scaleFactor),
+          speed: spec.isDragon ? 4.4 : 3.2,
+          isDragon: spec.isDragon,
+          hitFlash: 0
+        });
+      });
+
+      const ch = level <= 1 ? 0 : level <= 2 ? 1 : 2;
+      state.chapterIdx = ch;
+      document.getElementById('hud-chapter').textContent = `Ch. ${ch + 1}: ${ch === 0 ? 'Noble Castle' : ch === 1 ? 'Pride & Doubt' : 'Dragon Eragos'}`;
+    }
+
+    // --- Damage Numbers & Visual FX ---
+    function spawnDamageText(worldPos, amount, color = '#fde047') {
+      const vec = worldPos.clone().project(camera);
+      if (vec.z > 1) return;
+      const x = (vec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-vec.y * 0.5 + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = 'floating-dmg';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.color = color;
+      el.textContent = typeof amount === 'number' ? `-${Math.round(amount)}` : amount;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function triggerShockwave() {
+      if (state.shockCooldown > 0 || state.paused) return;
+      state.shockCooldown = state.skills.overdrive ? state.shockMaxCooldown * 0.65 : state.shockMaxCooldown;
+      audio.sfxShockwave();
+
+      const flash = document.getElementById('shockwave-flash');
+      if (flash) {
+        flash.style.opacity = '1';
+        setTimeout(() => (flash.style.opacity = '0'), 260);
+      }
+
+      // 3D expanding shockwave ring
+      const ringGeo = new THREE.RingGeometry(0.6, 2.2, 36);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.copy(playerRig.root.position);
+      ring.position.y = 0.4;
+      scene.add(ring);
+      state.shockwaves.push({ mesh: ring, radius: 1, life: 0.75 });
+
+      const baseDmg = state.atk * 3.8 + state.level * 18;
+      const radius = 24;
+
+      const hitTarget = (target, mult = 1) => {
+        const dist = target.rig.root.position.distanceTo(playerRig.root.position);
+        if (dist <= radius) {
+          const dmg = baseDmg * mult;
+          target.hp -= dmg;
+          target.hitFlash = 0.25;
+          const pushDir = target.rig.root.position.clone().sub(playerRig.root.position).normalize();
+          target.rig.root.position.addScaledVector(pushDir, 3.2);
+          spawnDamageText(target.rig.root.position.clone().add(new THREE.Vector3(0, 2.6, 0)), `${Math.round(dmg)}!`, '#38bdf8');
+        }
+      };
+
+      state.enemies.forEach(e => hitTarget(e, 1.35));
+      state.bosses.forEach(b => hitTarget(b, 1.0));
+      voice.speak('Prince Eragon', 'Radiant Shockwave! Generosity shatters pride and doubt!');
+    }
+
+    function performAttack(isSkill = false) {
+      if (state.paused) return;
+      if (!isSkill && state.attackCooldown > 0) return;
+      if (isSkill) {
+        if (state.skillCooldown > 0 || state.mp < 20) return;
+        state.mp -= 20;
+        state.skillCooldown = 1.6;
+      } else {
+        state.attackCooldown = 0.36;
+      }
+
+      playerRig.attackTimer = 0.32;
+      audio.sfxSlash();
+
+      const range = isSkill ? 14 : 6.2;
+      const mult = isSkill ? 2.2 : (state.skills.twinBlade ? 1.45 : 1.0);
+      const isCrit = Math.random() < state.crit;
+      const dmg = state.atk * mult * (isCrit ? 1.75 : 1);
+
+      const damageList = (arr) => {
+        arr.forEach(t => {
+          const d = t.rig.root.position.distanceTo(playerRig.root.position);
+          if (d <= range) {
+            t.hp -= dmg;
+            t.hitFlash = 0.16;
+            audio.sfxHit();
+            spawnDamageText(t.rig.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)), dmg, isCrit ? '#f43f5e' : '#fde047');
+          }
+        });
+      };
+      damageList(state.enemies);
+      damageList(state.bosses);
+    }
+
+    function usePotion() {
+      if (state.potions <= 0 || state.hp >= state.maxHp) return;
+      state.potions--;
+      state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.45));
+      state.generosity = Math.min(100, state.generosity + 5);
+      audio.sfxHeal();
+      spawnDamageText(playerRig.root.position.clone().add(new THREE.Vector3(0, 2.4, 0)), 'HEAL', '#34d399');
+    }
+
+    // --- Boss Victory / Level Progression Dialog ---
+    function openVictoryDialog() {
+      state.paused = true;
+      const best = Math.max(getBestScore(), state.score);
+      recordHighscore(state.score, state.level, state.heroName, state.endless ? 'Endless' : 'Campaign');
+      document.getElementById('victory-title').textContent =
+        state.level >= state.maxLevel ? 'Level 100 Conquered! New Game+ Ready' : `Level ${state.level} Bosses Defeated!`;
+      document.getElementById('vic-score').textContent = Math.floor(state.score);
+      document.getElementById('vic-level').textContent = `${state.level}/${state.maxLevel}`;
+      document.getElementById('vic-best').textContent = Math.max(best, getBestScore());
+      const modal = document.getElementById('victory-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      voice.speak('Dragon Eragos Erabushcan', 'Pride and doubt have fallen. Choose Next Level or Endless Mode.');
+    }
+
+    function advanceLevel(enableEndless = false) {
+      if (enableEndless) state.endless = true;
+      if (state.level >= state.maxLevel) {
+        // Reset to Level 1 New Game+ while preserving Highscores in localStorage
+        state.level = 1;
+        state.endless = false;
+        state.hp = state.maxHp;
+        state.mp = state.maxMp;
+        voice.speak('Narrator', 'Level 100 complete! Highscores preserved forever. Beginning New Game Plus.');
+      } else {
+        state.level++;
+        state.hp = Math.min(state.maxHp, state.hp + 60);
+      }
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('victory-modal').classList.remove('flex');
+      state.paused = false;
+      spawnLevelEntities(state.level);
+    }
+
+    // --- Turn-Based Duel System ---
+    function openDuel() {
+      if (state.duelActive) return;
+      state.duelActive = true;
+      state.paused = true;
+      const modal = document.getElementById('duel-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const log = document.getElementById('duel-log');
+      log.innerHTML = `<div class="text-amber-300">Duel started against ${state.bosses[0]?.name || 'Quantum Forces'}!</div>`;
+    }
+
+    function duelTurn(action) {
+      const log = document.getElementById('duel-log');
+      const target = state.bosses[0] || state.enemies[0];
+      if (!target) {
+        closeDuel();
+        openVictoryDialog();
+        return;
+      }
+      if (action === 'atk') {
+        const d = state.atk * 1.4;
+        target.hp -= d;
+        audio.sfxSlash();
+        log.innerHTML += `<div>You strike ${target.name} for <b>${Math.round(d)}</b> DMG.</div>`;
+      } else if (action === 'skill') {
+        const d = state.atk * 2.3;
+        target.hp -= d;
+        audio.sfxHeal();
+        log.innerHTML += `<div class="text-sky-300">Humility Ray hits ${target.name} for <b>${Math.round(d)}</b> DMG.</div>`;
+      } else if (action === 'shock') {
+        const d = state.atk * 4.0;
+        target.hp -= d;
+        audio.sfxShockwave();
+        log.innerHTML += `<div class="text-amber-300">SPACE Shockwave blasts ${target.name} for <b>${Math.round(d)}</b> DMG!</div>`;
+      } else if (action === 'heal') {
+        state.hp = Math.min(state.maxHp, state.hp + 85);
+        audio.sfxHeal();
+        log.innerHTML += `<div class="text-emerald-300">Generosity restores <b>85 HP</b>.</div>`;
+      }
+
+      if (target.hp <= 0) {
+        log.innerHTML += `<div class="text-amber-400 font-bold">${target.name} defeated!</div>`;
+        state.score += 500;
+        state.bosses = state.bosses.filter(b => b !== target);
+        state.enemies = state.enemies.filter(e => e !== target);
+        scene.remove(target.rig.root);
+        if (state.bosses.length === 0) {
+          closeDuel();
+          openVictoryDialog();
+          return;
+        }
+      } else {
+        const eDmg = Math.max(4, target.atk * 0.55 - state.def * 0.3);
+        state.hp = Math.max(10, state.hp - eDmg);
+        audio.sfxHit();
+        log.innerHTML += `<div class="text-rose-300">${target.name} counters for <b>${Math.round(eDmg)}</b> DMG.</div>`;
+      }
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function closeDuel() {
+      state.duelActive = false;
+      state.paused = false;
+      document.getElementById('duel-modal').classList.add('hidden');
+      document.getElementById('duel-modal').classList.remove('flex');
+    }
+
+    // --- Modals: Inventory, Skills, Story/Quests, 3D Rig, Highscores ---
+    function openInfoModal(title, htmlContent) {
+      document.getElementById('info-modal-title').textContent = title;
+      document.getElementById('info-modal-body').innerHTML = htmlContent;
+      const m = document.getElementById('info-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      state.paused = true;
+    }
+
+    function closeInfoModal() {
+      document.getElementById('info-modal').classList.add('hidden');
+      document.getElementById('info-modal').classList.remove('flex');
+      if (state.started && !state.duelActive) state.paused = false;
+    }
+
+    function renderInventoryModal() {
+      const itemsHtml = state.inventory.map((it, idx) => `
+        <div class="flex items-center justify-between bg-slate-900/80 border border-amber-500/25 rounded-lg p-3">
+          <div>
+            <div class="font-semibold text-amber-200">${it.name}</div>
+            <div class="text-xs text-slate-400">${it.type.toUpperCase()} • ${it.atk ? `+${it.atk} ATK` : it.def ? `+${it.def} DEF` : `+${Math.round((it.crit || 0)*100)}% CRIT`}</div>
+          </div>
+          <button onclick="window.__toggleEquip(${idx})" class="royal-btn text-xs">${it.equipped ? 'Equipped' : 'Equip'}</button>
+        </div>
+      `).join('');
+      openInfoModal('Inventory & Equipment', `<div class="space-y-2">${itemsHtml}</div><div class="mt-4 text-xs text-slate-300">Healing Potions remaining: <b>${state.potions}</b> (Press Q to heal)</div>`);
+    }
+
+    window.__toggleEquip = (idx) => {
+      const item = state.inventory[idx];
+      if (!item) return;
+      item.equipped = !item.equipped;
+      recalcStats();
+      renderInventoryModal();
+    };
+
+    function recalcStats() {
+      const classBonus =
+        state.heroClass === 'Knight of Generosity' ? { hp: 60, def: 8, atk: 4 } :
+        state.heroClass === 'Royal Ranger' ? { spd: 4, crit: 0.1, atk: 8 } :
+        { mp: 70, atk: 14, def: 2 };
+
+      let gearAtk = 0, gearDef = 0, gearCrit = 0;
+      state.inventory.forEach(i => {
+        if (!i.equipped) return;
+        gearAtk += i.atk || 0;
+        gearDef += i.def || 0;
+        gearCrit += i.crit || 0;
+      });
+
+      state.maxHp = 220 + (state.playerLevel - 1) * 28 + (classBonus.hp || 0);
+      state.maxMp = 110 + (state.playerLevel - 1) * 14 + (classBonus.mp || 0);
+      state.atk = 20 + (state.playerLevel - 1) * 6 + (classBonus.atk || 0) + gearAtk + (state.skills.twinBlade ? 12 : 0);
+      state.def = 10 + (state.playerLevel - 1) * 3 + (classBonus.def || 0) + gearDef + (state.skills.aegis ? 14 : 0);
+      state.spd = 11 + (classBonus.spd || 0);
+      state.crit = Math.min(0.75, 0.12 + (classBonus.crit || 0) + gearCrit);
+      state.hp = Math.min(state.maxHp, state.hp);
+    }
+
+    function renderSkillsModal() {
+      const nodes = [
+        { key: 'aegis', name: 'Radiant Aegis', desc: '+14 DEF & Humility barrier' },
+        { key: 'overdrive', name: 'Shockwave Overdrive', desc: '-35% SPACE Shockwave cooldown' },
+        { key: 'twinBlade', name: 'Twin Blade', desc: '+12 ATK & wider combo cleave' },
+        { key: 'humilityAura', name: 'Humility Aura', desc: 'Passive score & generosity boost' }
+      ];
+      const html = `<div class="mb-3 text-amber-300 font-semibold">Skill Points Available: ${state.skillPoints}</div>` +
+        nodes.map(n => `
+          <div class="flex items-center justify-between bg-slate-900/80 border border-amber-500/25 rounded-lg p-3 mb-2">
+            <div><div class="font-semibold text-amber-200">${n.name}</div><div class="text-xs text-slate-400">${n.desc}</div></div>
+            <button onclick="window.__unlockSkill('${n.key}')" class="royal-btn text-xs">${state.skills[n.key] ? 'Unlocked' : 'Unlock (1 SP)'}</button>
+          </div>
+        `).join('');
+      openInfoModal('Progression & Skill Tree', html);
+    }
+
+    window.__unlockSkill = (key) => {
+      if (state.skills[key] || state.skillPoints <= 0) return;
+      state.skills[key] = true;
+      state.skillPoints--;
+      recalcStats();
+      renderSkillsModal();
+    };
+
+    function renderStoryModal() {
+      const chHtml = STORY_CHAPTERS.map(c => `
+        <div class="bg-slate-900/80 border border-amber-500/25 rounded-lg p-3">
+          <div class="font-royal text-amber-300 font-bold">${c.title}</div>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">${c.text}</p>
+        </div>
+      `).join('');
+      const qHtml = state.quests.map(q => `<li class="text-xs ${q.done ? 'text-emerald-300' : 'text-amber-200'}">${q.done ? '✓' : '○'} ${q.text}</li>`).join('');
+      openInfoModal('Story & Quests — Kenneth Joyson (Ch. 50)', `<div class="space-y-2.5">${chHtml}</div><div class="mt-4"><div class="font-semibold text-amber-300 mb-1">Active Quests</div><ul class="space-y-1">${qHtml}</ul></div>`);
+    }
+
+    function renderRigModal() {
+      const html = RIG_PARTS_INFO.map(p => `
+        <div class="bg-slate-900/80 border border-sky-500/25 rounded-lg p-3">
+          <div class="font-semibold text-sky-300">${p.name}</div>
+          <p class="text-xs text-slate-300 mt-0.5">${p.desc}</p>
+        </div>
+      `).join('');
+      openInfoModal('3D Articulated Anatomical Rig & Blendshapes', `<div class="space-y-2">${html}</div>`);
+    }
+
+    function renderScoresModal() {
+      const scores = loadHighscores();
+      const rows = scores.length
+        ? scores.map((s, i) => `<tr class="border-b border-slate-800"><td class="py-1.5">#${i + 1}</td><td>${s.hero}</td><td>Lv ${s.level}</td><td>${s.mode}</td><td class="text-amber-300 font-bold">${s.score}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="py-4 text-center text-slate-400">No highscores recorded yet.</td></tr>';
+      openInfoModal(
+        'Permanent Highscores (Never Deleted on Reset)',
+        `<p class="text-xs text-emerald-300 mb-2">Saved locally in localStorage across Level 100 resets and New Game+.</p>
+         <table class="w-full text-xs text-left"><thead><tr class="text-amber-300"><th>Rank</th><th>Hero</th><th>Level</th><th>Mode</th><th>Score</th></tr></thead><tbody>${rows}</tbody></table>`
+      );
+    }
+
+    // --- Input Handling ---
+    const keys = {};
+    let yaw = 0, pitch = 0.28;
+    let pointerDragging = false, lastMouseX = 0, lastMouseY = 0;
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (!state.started) return;
+      if (e.code === 'Space') { e.preventDefault(); triggerShockwave(); }
+      if (e.code === 'KeyJ') performAttack(false);
+      if (e.code === 'KeyK') performAttack(true);
+      if (e.code === 'KeyQ') usePotion();
+      if (e.code === 'KeyV') {
+        state.firstPerson = !state.firstPerson;
+        document.getElementById('btn-cam').textContent = state.firstPerson ? 'Cam: 1P' : 'Cam: 3P';
+      }
+      if (e.code === 'KeyE') {
+        const d = playerRig.root.position.distanceTo(shrineGroup.position);
+        if (d < 8) {
+          state.hp = state.maxHp;
+          state.mp = state.maxMp;
+          audio.sfxHeal();
+          voice.speak('Royal Shrine', 'King Patrick Henry and Queen Elizabeth Cojuanco II bless your generosity.');
+        }
+      }
+      if (e.code === 'Tab') { e.preventDefault(); renderStoryModal(); }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    canvas.addEventListener('mousedown', (e) => {
+      pointerDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      if (!state.started || state.paused) return;
+      if (e.button === 0) performAttack(false);
+      if (e.button === 2) performAttack(true);
+    });
+    window.addEventListener('mouseup', () => { pointerDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!pointerDragging) return;
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      yaw -= dx * 0.006;
+      pitch = Math.max(-0.25, Math.min(0.95, pitch + dy * 0.005));
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Touch controls
+    document.querySelectorAll('.touch-key').forEach(btn => {
+      const k = btn.dataset.key;
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[k] = true; });
+      btn.addEventListener('touchend', () => { keys[k] = false; });
+    });
+    document.getElementById('touch-shock')?.addEventListener('click', triggerShockwave);
+    document.getElementById('touch-atk')?.addEventListener('click', () => performAttack(false));
+
+    // UI Buttons
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      state.heroName = document.getElementById('select-hero').value;
+      state.heroClass = document.getElementById('select-class').value;
+      document.getElementById('hud-hero-name').textContent = state.heroName === 'Eragon' ? 'Prince Eragon' : 'Princess Tanjustan';
+      document.getElementById('hud-class-badge').textContent = state.heroClass;
+      recalcStats();
+      state.hp = state.maxHp;
+      state.mp = state.maxMp;
+      state.started = true;
+      state.paused = false;
+      document.getElementById('start-modal').classList.add('hidden');
+      audio.startAmbient();
+      spawnLevelEntities(1);
+      voice.speak('Narrator', 'Welcome to Generosity Vs. Rejected Pride And Doubt. Press Spacebar for Shockwave.');
+    });
+    document.getElementById('btn-start-story').addEventListener('click', renderStoryModal);
+    document.getElementById('btn-start-rig').addEventListener('click', renderRigModal);
+    document.getElementById('btn-close-info').addEventListener('click', closeInfoModal);
+    document.getElementById('btn-inv').addEventListener('click', renderInventoryModal);
+    document.getElementById('btn-skills').addEventListener('click', renderSkillsModal);
+    document.getElementById('btn-quests').addEventListener('click', renderStoryModal);
+    document.getElementById('btn-rig').addEventListener('click', renderRigModal);
+    document.getElementById('btn-scores').addEventListener('click', renderScoresModal);
+    document.getElementById('btn-next-level').addEventListener('click', () => advanceLevel(false));
+    document.getElementById('btn-endless-mode').addEventListener('click', () => advanceLevel(true));
+    document.getElementById('btn-combat-mode').addEventListener('click', () => {
+      state.duelModeEnabled = !state.duelModeEnabled;
+      document.getElementById('hud-mode').textContent = state.duelModeEnabled ? 'Duel' : 'Action';
+      if (state.duelModeEnabled && state.started) openDuel();
+    });
+    document.getElementById('btn-exit-duel').addEventListener('click', closeDuel);
+    document.getElementById('duel-atk').addEventListener('click', () => duelTurn('atk'));
+    document.getElementById('duel-skill').addEventListener('click', () => duelTurn('skill'));
+    document.getElementById('duel-shock').addEventListener('click', () => duelTurn('shock'));
+    document.getElementById('duel-heal').addEventListener('click', () => duelTurn('heal'));
+
+    document.getElementById('btn-voice').addEventListener('click', () => {
+      const label = voice.cycleMode();
+      document.getElementById('btn-voice').textContent = `Voice: ${label}`;
+    });
+    document.getElementById('btn-music').addEventListener('click', () => {
+      const on = audio.toggle();
+      document.getElementById('btn-music').textContent = `Audio: ${on ? 'ON' : 'OFF'}`;
+    });
+    document.getElementById('btn-cam').addEventListener('click', () => {
+      state.firstPerson = !state.firstPerson;
+      document.getElementById('btn-cam').textContent = state.firstPerson ? 'Cam: 1P' : 'Cam: 3P';
+    });
+    document.getElementById('act-atk').addEventListener('click', () => performAttack(false));
+    document.getElementById('act-skill').addEventListener('click', () => performAttack(true));
+    document.getElementById('act-shock').addEventListener('click', triggerShockwave);
+    document.getElementById('act-potion').addEventListener('click', usePotion);
+    document.getElementById('act-interact').addEventListener('click', () => {
+      state.hp = Math.min(state.maxHp, state.hp + 30);
+      audio.sfxHeal();
+    });
+
+    document.getElementById('custom-title-input').addEventListener('input', (e) => {
+      const v = e.target.value.trim() || 'Generosity Vs. Rejected Pride And Doubt';
+      document.title = v;
+      document.getElementById('start-title-display').textContent = v;
+    });
+
+    // --- Mini-map Renderer ---
+    const miniCanvas = document.getElementById('minimap-canvas');
+    const miniCtx = miniCanvas.getContext('2d');
+    function drawMinimap() {
+      miniCtx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+      const cx = miniCanvas.width / 2;
+      const cy = miniCanvas.height / 2;
+      const scale = 1.65;
+
+      // Arena boundary
+      miniCtx.strokeStyle = 'rgba(234,179,8,0.45)';
+      miniCtx.beginPath();
+      miniCtx.arc(cx, cy, 56, 0, Math.PI * 2);
+      miniCtx.stroke();
+
+      // Enemies
+      miniCtx.fillStyle = '#f87171';
+      state.enemies.forEach(e => {
+        miniCtx.fillRect(cx + e.rig.root.position.x * scale - 2, cy + e.rig.root.position.z * scale - 2, 4, 4);
+      });
+
+      // Bosses
+      miniCtx.fillStyle = '#f59e0b';
+      state.bosses.forEach(b => {
+        miniCtx.beginPath();
+        miniCtx.arc(cx + b.rig.root.position.x * scale, cy + b.rig.root.position.z * scale, 4.5, 0, Math.PI * 2);
+        miniCtx.fill();
+      });
+
+      // Player
+      miniCtx.fillStyle = '#38bdf8';
+      miniCtx.beginPath();
+      miniCtx.arc(cx + playerRig.root.position.x * scale, cy + playerRig.root.position.z * scale, 4, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
+
+    // --- HUD Sync ---
+    function syncHud() {
+      document.getElementById('hud-level').textContent = `${state.endless ? 'Endless ' : ''}Lv ${state.level} / ${state.maxLevel}`;
+      document.getElementById('hud-score').textContent = `Score: ${Math.floor(state.score)}`;
+      document.getElementById('hud-highscore').textContent = `Best: ${Math.max(getBestScore(), Math.floor(state.score))}`;
+      document.getElementById('hp-txt').textContent = `${Math.ceil(state.hp)}/${state.maxHp}`;
+      document.getElementById('hp-bar').style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+      document.getElementById('mp-txt').textContent = `${Math.ceil(state.mp)}/${state.maxMp}`;
+      document.getElementById('mp-bar').style.width = `${Math.max(0, (state.mp / state.maxMp) * 100)}%`;
+      document.getElementById('xp-txt').textContent = `${state.xp}/${state.nextXp}`;
+      document.getElementById('xp-bar').style.width = `${Math.min(100, (state.xp / state.nextXp) * 100)}%`;
+      document.getElementById('gen-txt').textContent = `${Math.round(state.generosity)}%`;
+      document.getElementById('gen-bar').style.width = `${state.generosity}%`;
+      document.getElementById('stat-atk').textContent = state.atk;
+      document.getElementById('stat-def').textContent = state.def;
+      document.getElementById('stat-spd').textContent = state.spd;
+      document.getElementById('stat-crit').textContent = `${Math.round(state.crit * 100)}%`;
+
+      const shockLbl = document.getElementById('shock-label');
+      if (shockLbl) {
+        shockLbl.textContent = state.shockCooldown > 0
+          ? `SPACE Shockwave (${state.shockCooldown.toFixed(1)}s)`
+          : 'SPACE Shockwave (READY)';
+      }
+
+      const bossHud = document.getElementById('boss-hud');
+      if (state.bosses.length > 0) {
+        bossHud.classList.remove('hidden');
+        const totalHp = state.bosses.reduce((a, b) => a + Math.max(0, b.hp), 0);
+        const totalMax = state.bosses.reduce((a, b) => a + b.maxHp, 0);
+        document.getElementById('boss-name').textContent = state.bosses.map(b => b.name).join(' • ');
+        document.getElementById('boss-hp-text').textContent = `${Math.ceil(totalHp)} / ${totalMax}`;
+        document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (totalHp / totalMax) * 100)}%`;
+      } else {
+        bossHud.classList.add('hidden');
+      }
+    }
+
+    // --- Main Animation Loop ---
+    let lastTime = performance.now();
+    let stepTimer = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = now * 0.001;
+
+      state.attackCooldown = Math.max(0, state.attackCooldown - dt);
+      state.skillCooldown = Math.max(0, state.skillCooldown - dt);
+      state.shockCooldown = Math.max(0, state.shockCooldown - dt);
+      state.mp = Math.min(state.maxMp, state.mp + dt * 7);
+
+      shrineOrb.rotation.y += dt * 1.4;
+      shrineOrb.position.y = 2.2 + Math.sin(elapsed * 2.5) * 0.22;
+
+      // Player Movement
+      let moveRatio = 0;
+      if (state.started && !state.paused) {
+        const moveVec = new THREE.Vector3();
+        if (keys['KeyW'] || keys['ArrowUp']) moveVec.z -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) moveVec.z += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveVec.x -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveVec.x += 1;
+
+        if (moveVec.lengthSq() > 0) {
+          moveVec.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+          playerRig.root.position.addScaledVector(moveVec, state.spd * dt);
+          const distFromCenter = Math.hypot(playerRig.root.position.x, playerRig.root.position.z);
+          if (distFromCenter > 68) {
+            const s = 68 / distFromCenter;
+            playerRig.root.position.x *= s;
+            playerRig.root.position.z *= s;
+          }
+          playerRig.root.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+          moveRatio = 1;
+          stepTimer -= dt;
+          if (stepTimer <= 0) {
+            audio.sfxStep();
+            stepTimer = 0.34;
+          }
+        }
+      }
+
+      playerRig.attackTimer = Math.max(0, playerRig.attackTimer - dt);
+      animateRig(playerRig, dt, moveRatio, playerRig.attackTimer > 0, elapsed);
+
+      // Update Shockwaves
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.life -= dt;
+        sw.radius += dt * 38;
+        sw.mesh.scale.setScalar(sw.radius);
+        sw.mesh.material.opacity = Math.max(0, sw.life * 1.2);
+        if (sw.life <= 0) {
+          scene.remove(sw.mesh);
+          state.shockwaves.splice(i, 1);
+        }
+      }
+
+      // Update Enemies & Bosses
+      if (state.started && !state.paused) {
+        const updateGroup = (arr, isBoss) => {
+          for (let i = arr.length - 1; i >= 0; i--) {
+            const e = arr[i];
+            if (e.hp <= 0) {
+              scene.remove(e.rig.root);
+              arr.splice(i, 1);
+              state.score += isBoss ? 850 : 120;
+              state.xp += isBoss ? 75 : 22;
+              if (state.xp >= state.nextXp) {
+                state.xp -= state.nextXp;
+                state.nextXp = Math.round(state.nextXp * 1.28);
+                state.playerLevel++;
+                state.skillPoints++;
+                recalcStats();
+                state.hp = state.maxHp;
+                spawnDamageText(playerRig.root.position.clone().add(new THREE.Vector3(0, 3, 0)), 'LEVEL UP!', '#38bdf8');
+              }
+              continue;
+            }
+
+            const toPlayer = playerRig.root.position.clone().sub(e.rig.root.position);
+            const dist = toPlayer.length();
+            if (dist > 2.4) {
+              toPlayer.normalize();
+              e.rig.root.position.addScaledVector(toPlayer, e.speed * dt);
+              e.rig.root.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+            } else {
+              const dmg = Math.max(1, (e.atk * 0.25 - state.def * 0.15)) * dt;
+              state.hp = Math.max(8, state.hp - dmg);
+            }
+
+            if (e.isDragon) {
+              e.rig.root.position.y = 2.4 + Math.sin(elapsed * 2.2) * 1.1;
+            }
+            animateRig(e.rig, dt, dist > 2.4 ? 0.7 : 0.1, dist < 4.5, elapsed);
+          }
+        };
+        updateGroup(state.enemies, false);
+        updateGroup(state.bosses, true);
+
+        // Trigger Boss Victory Dialog when all bosses fall
+        if (state.bosses.length === 0 && document.getElementById('victory-modal').classList.contains('hidden')) {
+          openVictoryDialog();
+        }
+      }
+
+      // Camera (3rd Person / 1st Person)
+      if (state.firstPerson) {
+        camera.position.copy(playerRig.root.position).add(new THREE.Vector3(0, 1.9, 0));
+        const lookTarget = camera.position.clone().add(new THREE.Vector3(Math.sin(yaw) * 10, -pitch * 4, Math.cos(yaw) * 10));
+        camera.lookAt(lookTarget);
+      } else {
+        const camDist = 11.5;
+        const offset = new THREE.Vector3(
+          Math.sin(yaw) * Math.cos(pitch) * camDist,
+          Math.max(2.2, Math.sin(pitch) * camDist + 2.5),
+          Math.cos(yaw) * Math.cos(pitch) * camDist
+        );
+        camera.position.lerp(playerRig.root.position.clone().add(offset), 0.12);
+        camera.lookAt(playerRig.root.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
+      }
+
+      syncHud();
+      drawMinimap();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    // Initialize HUD best score on load
+    syncHud();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
